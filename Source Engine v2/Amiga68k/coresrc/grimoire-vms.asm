@@ -235,7 +235,7 @@ updtVar\<$newUpdateVar>:
       beq.s  updtVarWrite\<$newUpdateVar>
       cmp.l  #0,a1
       beq.s  updtVarWrite\<$newUpdateVar>
-      execCall FreeVec
+      bsr      vmsFreeStringBuffer
 updtVarWrite\<$newUpdateVar>:
       move.l \2,gl\1(a3)
       ; move.l tempSave(a5),d0                 ; now uses d7 instead of d0
@@ -257,7 +257,7 @@ updtVar\<$newUpdateVar>:
         beq.s  updtVarWrite\<$newUpdateVar>
         cmp.l  #0,a1
         beq.s  updtVarWrite\<$newUpdateVar>
-        execCall FreeVec
+        bsr      vmsFreeStringBuffer
 updtVarWrite\<$newUpdateVar>:
         move.l \2,proc\<$inProcName>\1(a4)
         ; move.l tempSave(a5),d0                 ; now uses d7 instead of d0

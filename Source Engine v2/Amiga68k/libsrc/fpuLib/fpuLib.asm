@@ -121,7 +121,7 @@ Resident:
 LibName:
     dc.b        "grimoire-fpconvert.library",0
 idString:
-    dc.b        "grimoire-fpu  Ver:0.1.1 ( 28 mars 2023 )",13,10,0
+    dc.b        "grimoire-fpconvert  Ver:0.1.1 ( 28 mars 2023 )",13,10,0
     ds.w        0
 
 FinCode:
@@ -159,6 +159,16 @@ FuncTable:
     dc.l        StackA4ConvertIntToFlt       ; -(a4)->(a4)+
     dc.l        StackA4ConvertStrToFlt       ; -(a4)->(a4)+
     dc.l        StackA4ConvertStrToInt       ; -(a4)->(a4)+
+    dc.l        FltCmp                       ; D0,D1->D0
+    dc.l        FltTst                       ; D0->D0
+    dc.l        FltAbs                       ; D0->D0
+    dc.l        FltNeg                       ; D0->D0
+    dc.l        FltAdd                       ; D0,D1->D0
+    dc.l        FltSub                       ; D0,D1->D0
+    dc.l        FltMul                       ; D0,D1->D0
+    dc.l        FltDiv                       ; D0,D1->D0
+    dc.l        FltFloor                     ; D0->D0
+    dc.l        FltCeil                      ; D0->D0
     dc.l        -1
 
 ; **************************************************************
@@ -338,6 +348,96 @@ ConvertIntToFlt:
     clr.b   convertToSTACK           ; Clear STACK flag.
     move.l  d0,(a4)+                    ; Push to Stack if entered from Stack
 .finInt:
+    rts
+
+; *************************************************************
+; Compare two FFP numbers.
+; INPUT: D0 = Left FFP value, D1 = Right FFP value
+; OUTPUT: D0 = mathffp.library/SPCmp result
+FltCmp:
+    loadMathFFPLib
+    callMathFFP SPCmp
+    rts
+
+; *************************************************************
+; Test one FFP number.
+; INPUT: D0 = FFP value
+; OUTPUT: D0 = mathffp.library/SPTst result
+FltTst:
+    loadMathFFPLib
+    callMathFFP SPTst
+    rts
+
+; *************************************************************
+; Absolute value of one FFP number.
+; INPUT: D0 = FFP value
+; OUTPUT: D0 = Absolute FFP value
+FltAbs:
+    loadMathFFPLib
+    callMathFFP SPAbs
+    rts
+
+; *************************************************************
+; Negate one FFP number.
+; INPUT: D0 = FFP value
+; OUTPUT: D0 = Negated FFP value
+FltNeg:
+    loadMathFFPLib
+    callMathFFP SPNeg
+    rts
+
+; *************************************************************
+; Add two FFP numbers.
+; INPUT: D0 = Left FFP value, D1 = Right FFP value
+; OUTPUT: D0 = Result FFP value
+FltAdd:
+    loadMathFFPLib
+    callMathFFP SPAdd
+    rts
+
+; *************************************************************
+; Subtract two FFP numbers.
+; INPUT: D0 = Left FFP value, D1 = Right FFP value
+; OUTPUT: D0 = Result FFP value
+FltSub:
+    loadMathFFPLib
+    callMathFFP SPSub
+    rts
+
+; *************************************************************
+; Multiply two FFP numbers.
+; INPUT: D0 = Left FFP value, D1 = Right FFP value
+; OUTPUT: D0 = Result FFP value
+FltMul:
+    loadMathFFPLib
+    callMathFFP SPMul
+    rts
+
+; *************************************************************
+; Divide two FFP numbers.
+; INPUT: D0 = Dividend FFP value, D1 = Divisor FFP value
+; OUTPUT: D0 = Result FFP value
+FltDiv:
+    loadMathFFPLib
+    callMathFFP SPDiv
+    rts
+
+; *************************************************************
+; Floor one FFP number.
+; INPUT: D0 = FFP value
+; OUTPUT: D0 = Floored FFP value
+FltFloor:
+    loadMathFFPLib
+    callMathFFP SPFloor
+    rts
+
+; *************************************************************
+; Ceil one FFP number.
+; INPUT: D0 = FFP value
+; OUTPUT: D0 = Ceiled FFP value
+FltCeil:
+    loadMathFFPLib
+    callMathFFP SPCeil
     rts
 
 ; *************************************************************

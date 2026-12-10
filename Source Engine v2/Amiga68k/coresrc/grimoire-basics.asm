@@ -102,12 +102,19 @@ basicStringCount SET basicStringCount+1
     beq.s      .lbst\<$basicStringCount>_strOk
     CastErrorID DirectDataNotSameTypeThanVariable
 .lbst\<$basicStringCount>_strOk:
-    move.l     (a2),\2
-    move.l     \2,d7
-    cmp.l      #0,d7
+    move.l     (a2),d3
+    move.l     \2,d0
+    addq.l     #2,d0
+    bsr        vmsAllocateStringBuffer
+    tst.l      d0
     bne.s      .lbst\<$basicStringCount>_ptrOk
-    CastErrorID CannotEValuateStringUsingNullPointer
+    CastErrorID NotEnoughFreeMemory
 .lbst\<$basicStringCount>_ptrOk:
+    move.l     d0,\3
+    move.l     d0,(a2)
+    move.l     \2,d1
+    addq.l     #1,d1
+    move.l     d1,vmsStringLengthOffset(\3)
  ENDM
 
 
@@ -505,38 +512,44 @@ basicLenCount SET basicLenCount+1
 ; *   SourceString can be TypeStr, TypeStaticStr or        *
 ; *   TypeStrRef. TargetString must be TypeStr.            *
 ; *--------------------------------------------------------*
-; * Version : 1.0                                          *
-; * Last update date : 2026.05.19                          *
+; * Version : 1.1                                          *
+; * Last update date : 2026.10.20                          *
 ; **********************************************************
 BasicLEFT MACRO
   IFEQ NARG-3
 basicStringCount SET basicStringCount+1
     loadBasicStringSource \1,a0
     loadBasicIntegerArgument \2,d5
-    loadBasicStringTarget \3,a1
     cmp.l      #0,d5
-    bgt.s      .bLeft\<$basicStringCount>_lenPositive
+    bgt.s      .bLeft\<$basicStringCount>_measure
     CastErrorID StringLengthOutOfRange
-.bLeft\<$basicStringCount>_lenPositive:
-    cmp.l      #vmsStringBufferSize-2,d5
+.bLeft\<$basicStringCount>_measure:
+    move.l     a0,a2
+    moveq      #0,d6
+.bLeft\<$basicStringCount>_measureLoop:
+    tst.b      (a2)+
+    beq.s      .bLeft\<$basicStringCount>_measured
+    addq.l     #1,d6
+    bra.s      .bLeft\<$basicStringCount>_measureLoop
+.bLeft\<$basicStringCount>_measured:
+    cmp.l      d6,d5
     ble.s      .bLeft\<$basicStringCount>_copyStart
-    CastErrorID StringSizeTooBig
-.bLeft\<$basicStringCount>_copyStart:
-    move.w     #vmsStringBufferSize-3,d7
-.bLeft\<$basicStringCount>_copyLoop:
-    tst.l      d5
-    beq.s      .bLeft\<$basicStringCount>_done
-    move.b     (a0)+,d6
-    beq.s      .bLeft\<$basicStringCount>_lengthError
-    move.b     d6,(a1)+
-    subq.l     #1,d5
-    dbra       d7,.bLeft\<$basicStringCount>_copyLoop
-    CastErrorID StringSizeTooBig
-.bLeft\<$basicStringCount>_lengthError:
     CastErrorID StringLengthOutOfRange
+.bLeft\<$basicStringCount>_copyStart:
+    move.l     a0,d2
+    loadBasicStringTarget \3,d5,a1
+    move.l     d2,a0
+    move.l     d5,d7
+.bLeft\<$basicStringCount>_copyLoop:
+    move.b     (a0)+,d6
+    move.b     d6,(a1)+
+    subq.l     #1,d7
+    bne.s      .bLeft\<$basicStringCount>_copyLoop
 .bLeft\<$basicStringCount>_done:
     move.b     #10,(a1)+
     clr.b      (a1)
+    move.l     d3,a1
+    bsr        vmsFreeStringBuffer
   ELSEIF
     Fail ; BasicLEFT requires exactly three parameters : SourceString,LenInBytes,TargetString
   ENDC
@@ -553,15 +566,14 @@ basicStringCount SET basicStringCount+1
 ; *   Copy the last LenInBytes bytes from SourceString     *
 ; *   into a mutable TargetString and append final zero.   *
 ; *--------------------------------------------------------*
-; * Version : 1.0                                          *
-; * Last update date : 2026.05.19                          *
+; * Version : 1.1                                          *
+; * Last update date : 2026.10.20                          *
 ; **********************************************************
 BasicRIGHT MACRO
   IFEQ NARG-3
 basicStringCount SET basicStringCount+1
     loadBasicStringSource \1,a0
     loadBasicIntegerArgument \2,d5
-    loadBasicStringTarget \3,a1
     cmp.l      #0,d5
     bgt.s      .bRight\<$basicStringCount>_measure
     CastErrorID StringLengthOutOfRange
@@ -578,24 +590,23 @@ basicStringCount SET basicStringCount+1
     ble.s      .bRight\<$basicStringCount>_lenOk
     CastErrorID StringLengthOutOfRange
 .bRight\<$basicStringCount>_lenOk:
-    cmp.l      #vmsStringBufferSize-2,d5
-    ble.s      .bRight\<$basicStringCount>_sizeOk
-    CastErrorID StringSizeTooBig
-.bRight\<$basicStringCount>_sizeOk:
     move.l     d6,d7
     sub.l      d5,d7
     add.l      d7,a0
-    tst.l      d5
-    beq.s      .bRight\<$basicStringCount>_done
+    move.l     a0,d2
+    loadBasicStringTarget \3,d5,a1
+    move.l     d2,a0
     move.l     d5,d7
-    subq.l     #1,d7
 .bRight\<$basicStringCount>_copyLoop:
     move.b     (a0)+,d6
     move.b     d6,(a1)+
-    dbra       d7,.bRight\<$basicStringCount>_copyLoop
+    subq.l     #1,d7
+    bne.s      .bRight\<$basicStringCount>_copyLoop
 .bRight\<$basicStringCount>_done:
     move.b     #10,(a1)+
     clr.b      (a1)
+    move.l     d3,a1
+    bsr        vmsFreeStringBuffer
   ELSEIF
     Fail ; BasicRIGHT requires exactly three parameters : SourceString,LenInBytes,TargetString
   ENDC
@@ -613,8 +624,8 @@ basicStringCount SET basicStringCount+1
 ; *   byte offset StartPos into mutable TargetString.      *
 ; *   StartPos is zero-based.                              *
 ; *--------------------------------------------------------*
-; * Version : 1.0                                          *
-; * Last update date : 2026.05.19                          *
+; * Version : 1.1                                          *
+; * Last update date : 2026.10.20                          *
 ; **********************************************************
 BasicMID MACRO
   IFEQ NARG-4
@@ -622,7 +633,6 @@ basicStringCount SET basicStringCount+1
     loadBasicStringSource \1,a0
     loadBasicIntegerArgument \2,d4
     loadBasicIntegerArgument \3,d5
-    loadBasicStringTarget \4,a1
     cmp.l      #0,d4
     bge.s      .bMid\<$basicStringCount>_posOk
     CastErrorID StringPositionOutOfRange
@@ -631,37 +641,39 @@ basicStringCount SET basicStringCount+1
     bgt.s      .bMid\<$basicStringCount>_lenOk
     CastErrorID StringLengthOutOfRange
 .bMid\<$basicStringCount>_lenOk:
-    cmp.l      #vmsStringBufferSize-2,d5
-    ble.s      .bMid\<$basicStringCount>_seekStart
-    CastErrorID StringSizeTooBig
-.bMid\<$basicStringCount>_seekStart:
-    tst.l      d4
-    beq.s      .bMid\<$basicStringCount>_copyStart
-.bMid\<$basicStringCount>_seekLoop:
-    tst.b      (a0)+
-    beq.s      .bMid\<$basicStringCount>_positionError
-    subq.l     #1,d4
-    bne.s      .bMid\<$basicStringCount>_seekLoop
-.bMid\<$basicStringCount>_copyStart:
-    tst.b      (a0)
-    beq.s      .bMid\<$basicStringCount>_positionError
-    move.w     #vmsStringBufferSize-3,d7
-.bMid\<$basicStringCount>_copyLoop:
-    tst.l      d5
-    beq.s      .bMid\<$basicStringCount>_done
-    move.b     (a0)+,d6
-    beq.s      .bMid\<$basicStringCount>_lengthError
-    move.b     d6,(a1)+
-    subq.l     #1,d5
-    dbra       d7,.bMid\<$basicStringCount>_copyLoop
-    CastErrorID StringSizeTooBig
-.bMid\<$basicStringCount>_positionError:
+    move.l     a0,a2
+    moveq      #0,d6
+.bMid\<$basicStringCount>_measureLoop:
+    tst.b      (a2)+
+    beq.s      .bMid\<$basicStringCount>_measured
+    addq.l     #1,d6
+    bra.s      .bMid\<$basicStringCount>_measureLoop
+.bMid\<$basicStringCount>_measured:
+    cmp.l      d6,d4
+    blt.s      .bMid\<$basicStringCount>_positionOk
     CastErrorID StringPositionOutOfRange
-.bMid\<$basicStringCount>_lengthError:
+.bMid\<$basicStringCount>_positionOk:
+    move.l     d6,d7
+    sub.l      d4,d7
+    cmp.l      d7,d5
+    ble.s      .bMid\<$basicStringCount>_copyStart
     CastErrorID StringLengthOutOfRange
+.bMid\<$basicStringCount>_copyStart:
+    add.l      d4,a0
+    move.l     a0,d2
+    loadBasicStringTarget \4,d5,a1
+    move.l     d2,a0
+    move.l     d5,d7
+.bMid\<$basicStringCount>_copyLoop:
+    move.b     (a0)+,d6
+    move.b     d6,(a1)+
+    subq.l     #1,d7
+    bne.s      .bMid\<$basicStringCount>_copyLoop
 .bMid\<$basicStringCount>_done:
     move.b     #10,(a1)+
     clr.b      (a1)
+    move.l     d3,a1
+    bsr        vmsFreeStringBuffer
   ELSEIF
     Fail ; BasicMID requires exactly four parameters : SourceString,StartPos,LenInBytes,TargetString
   ENDC
@@ -728,8 +740,8 @@ basicStringCount SET basicStringCount+1
 ; *   Read the byte at zero-based Pos from SourceString    *
 ; *   and copy it as a one-character mutable string.       *
 ; *--------------------------------------------------------*
-; * Version : 1.0                                          *
-; * Last update date : 2026.05.19                          *
+; * Version : 1.1                                          *
+; * Last update date : 2026.10.20                          *
 ; **********************************************************
 BasicCHR MACRO
   IFEQ NARG-3
@@ -754,13 +766,14 @@ basicStringCount SET basicStringCount+1
 .bChr\<$basicStringCount>_positionError:
     CastErrorID StringPositionOutOfRange
 .bChr\<$basicStringCount>_write:
-    loadBasicStringTarget \3,a1
-    tst.b      d6
-    beq.s      .bChr\<$basicStringCount>_done
+    moveq      #1,d4
+    loadBasicStringTarget \3,d4,a1
     move.b     d6,(a1)+
 .bChr\<$basicStringCount>_done:
     move.b     #10,(a1)+
     clr.b      (a1)
+    move.l     d3,a1
+    bsr        vmsFreeStringBuffer
   ELSEIF
     Fail ; BasicCHR requires exactly three parameters : SourceString,Pos,TargetString
   ENDC

@@ -67,7 +67,9 @@ blockDoB        SET -1                                 ; The ID of the Do Loop w
 ; ******** Variables secondaries methods labels 
 newUpdateVar    SET 0                                  ; Used for unique labels for macro to update a variable.
 chkIntCount     SET -1                                 ; Used for labels on 'loadIntegerVar' macro
-vmsStringBufferSize equ 256                            ; Default AllocVec buffer size for mutable VMS strings.
+vmsStringHeaderSize equ 8                              ; Private header before mutable String data: Length.l, Capacity.l.
+vmsStringLengthOffset equ -8                           ; String length in bytes, without the final zero.
+vmsStringCapacityOffset equ -4                         ; Allocated data bytes, including the final zero.
 vmsStringReleaseCount SET 0                            ; Used for unique labels on VMS string buffer release loops.
 
 ;LoadSys        MACRO

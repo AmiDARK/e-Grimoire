@@ -1,8 +1,8 @@
 ; *****************************************
 ; * Source Engine                         *
 ; *---------------------------------------*
-; * Date : 2026.05.19                     *
-; * Version : 0.1                         *
+; * Date : 2026.10.20                     *
+; * Version : 0.2                         *
 ; * File : BasicStringsSupport.asm        *
 ; * Author : Frederic Cordier             *
 ; *****************************************
@@ -114,6 +114,19 @@ startHere:
     BasicELSE
       logDirectString ascStaticKo,<"BasicASC static source comparison KO">
   BasicENDIF
+
+
+  ; ***********************************************************************************************
+  ; * Test 9 : Grow then shrink an owned mutable String.          *
+  ; *-----------------------------------------------------------*
+  ; *          The second extraction uses the same String as     *
+  ; *          source and target. Expected final output: 12      *
+  ; *************************************************************
+  SetString resizeTarget,<"A">
+  BasicLEFT staticSource,#6,resizeTarget
+  BasicLEFT resizeTarget,#2,resizeTarget
+  logDirectString resizeTitle,<"Dynamic resize and same source/target result should be 12">
+  logString resizeTarget
 
 
   ; Label Called by BasicGoto Macro to reach the end of the code.

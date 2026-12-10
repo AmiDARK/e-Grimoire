@@ -156,8 +156,8 @@ grmDeleteGosubsBuffer          Equ  -168       ; D7=#AmountOfPointers -> .
 
 
 ; **********************************************************************
-; grimoire-fpu.library :
-;-----------------------
+; grimoire-fpconvert.library :
+;-----------------------------
 
 grmFPUCall         MACRO
     move.l  gFPConv.Base(a5),a6
@@ -174,6 +174,16 @@ grmStackA4ConvertFltToInt      Equ   -66       ; -(a4) -> (a4)+
 grmStackA4ConvertIntToFlt      Equ   -72       ; -(a4) -> (a4)+
 grmStackA4ConvertStrToFlt      Equ   -78       ; -(a4) -> (a4)+
 grmStackA4ConvertStrToInt      Equ   -84       ; -(a4) -> (a4)+
+grmFltCmp                      Equ   -90       ; D0,D1 -> D0
+grmFltTst                      Equ   -96       ; D0 -> D0
+grmFltAbs                      Equ  -102       ; D0 -> D0
+grmFltNeg                      Equ  -108       ; D0 -> D0
+grmFltAdd                      Equ  -114       ; D0,D1 -> D0
+grmFltSub                      Equ  -120       ; D0,D1 -> D0
+grmFltMul                      Equ  -126       ; D0,D1 -> D0
+grmFltDiv                      Equ  -132       ; D0,D1 -> D0
+grmFltFloor                    Equ  -138       ; D0 -> D0
+grmFltCeil                     Equ  -144       ; D0 -> D0
 
 
 ; **********************************************************************

@@ -180,7 +180,7 @@ lpLoop\<$inProcName>:
   move.l      (a2),a1
   cmp.l       #0,a1
   beq.s       .lpMarkStringRef\<$inProcName>
-  execCall    FreeVec
+  bsr         vmsFreeStringBuffer
 .lpMarkStringRef\<$inProcName>:
   move.l      d5,(a2)+                       ; Write parameter value
   move.w      #TypeStrRef,(a2)+              ; String parameters are non-owning references
@@ -403,18 +403,15 @@ gPR\<$nextProcReturn>NoStaticReceiver:
     CastErrorID DirectDataNotSameTypeThanVariable
 gPR\<$nextProcReturn>CopyStaticReturnGlobal:
     move.l     d6,a0
+    bsr        vmsCloneStringBuffer
+    tst.l      d0
+    bne.s      gPR\<$nextProcReturn>StaticReturnAllocated
+    CastErrorID NotEnoughFreeMemory
+gPR\<$nextProcReturn>StaticReturnAllocated:
+    move.l     d0,d5
     move.l     gl\1(a3),a1
-    move.w     #vmsStringBufferSize-2,d7
-gPR\<$nextProcReturn>CopyStaticReturnGlobalLoop:
-    move.b     (a0)+,d6
-    beq.s      gPR\<$nextProcReturn>StaticReturnCopied
-    move.b     d6,(a1)+
-    dbra       d7,gPR\<$nextProcReturn>CopyStaticReturnGlobalLoop
-    tst.b      (a0)
-    beq.s      gPR\<$nextProcReturn>StaticReturnCopied
-    CastErrorID StringSizeTooBig
-gPR\<$nextProcReturn>StaticReturnCopied:
-    clr.b      (a1)
+    bsr        vmsFreeStringBuffer
+    move.l     d5,gl\1(a3)
     bra        gPR\<$nextProcReturn>End
   ELSEIF
     IFEQ inProcedure-8
@@ -431,18 +428,15 @@ gPR\<$nextProcReturn>NoStaticReceiver:
         CastErrorID DirectDataNotSameTypeThanVariable
 gPR\<$nextProcReturn>CopyStaticReturnLocal:
         move.l     d6,a0
+        bsr        vmsCloneStringBuffer
+        tst.l      d0
+        bne.s      gPR\<$nextProcReturn>StaticReturnAllocated
+        CastErrorID NotEnoughFreeMemory
+gPR\<$nextProcReturn>StaticReturnAllocated:
+        move.l     d0,d5
         move.l     proc\<$inProcName>\1(a4),a1
-        move.w     #vmsStringBufferSize-2,d7
-gPR\<$nextProcReturn>CopyStaticReturnLocalLoop:
-        move.b     (a0)+,d6
-        beq.s      gPR\<$nextProcReturn>StaticReturnCopied
-        move.b     d6,(a1)+
-        dbra       d7,gPR\<$nextProcReturn>CopyStaticReturnLocalLoop
-        tst.b      (a0)
-        beq.s      gPR\<$nextProcReturn>StaticReturnCopied
-        CastErrorID StringSizeTooBig
-gPR\<$nextProcReturn>StaticReturnCopied:
-        clr.b      (a1)
+        bsr        vmsFreeStringBuffer
+        move.l     d5,proc\<$inProcName>\1(a4)
         bra        gPR\<$nextProcReturn>End
       ENDC
     ENDC
